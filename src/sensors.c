@@ -1,9 +1,13 @@
 #include "../include/sensors.h"
+#include "../include/imu.h"
 #include <util/delay.h>
 #include <stdint.h>
+#include <math.h>
 
 
 #define IR_ADC_MAX_RAW 1023U
+#define US_NO_ECHO_DISTANCE_CM 122U
+#define SIDE_WALL_DISTANCE_TOLERANCE_RATIO 0.1f
 
 static float sensorsIR_raw_to_cm(uint16_t raw);
 
@@ -121,4 +125,30 @@ uint16_t sensorsUS2_read(void)
 
     uint16_t ticks = TCNT1;
     return ticks / 116;
+}
+
+uint8_t sensors_between_walls(float servo1_offset_deg, float servo2_offset_deg)
+{
+    if (SIDE_WALL_DISTANCE_CM <= 0.0f) {
+        return 0;
+    }
+
+    uint16_t distance1_cm = sensorsUS_read();
+    _delay_ms(60);
+    uint16_t distance2_cm = sensorsUS2_read();
+
+    if (distance1_cm >= US_NO_ECHO_DISTANCE_CM ||
+        distance2_cm >= US_NO_ECHO_DISTANCE_CM) {
+        return 0;
+    }
+
+    float yaw_rad = rotation.yaw * (PI / 180.0f);
+    float sensor1_angle_rad = yaw_rad + (servo1_offset_deg * (PI / 180.0f));
+    float sensor2_angle_rad = yaw_rad - (servo2_offset_deg * (PI / 180.0f));
+    float projected_gap_cm =
+        ((float)distance1_cm * fabsf(sinf(sensor1_angle_rad))) +
+        ((float)distance2_cm * fabsf(sinf(sensor2_angle_rad)));
+    float tolerance_cm = SIDE_WALL_DISTANCE_CM * SIDE_WALL_DISTANCE_TOLERANCE_RATIO;
+
+    return (fabsf(projected_gap_cm - SIDE_WALL_DISTANCE_CM) <= tolerance_cm);
 }
