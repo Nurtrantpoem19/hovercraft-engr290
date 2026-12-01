@@ -60,6 +60,41 @@ static float sensorsIR_raw_to_cm(uint16_t raw) {
 #define TRIG2_PIN PB5
 #define ECHO2_PIN PD3
 
+#define US_ECHO_TIMEOUT_CM 122U
+#define US_MAX_ECHO_TICKS 30000U
+#define US_NO_ECHO_TIMEOUT 10000U
+
+static uint16_t sensorsUS_read_from_pins(uint8_t trigger_pin, uint8_t echo_pin)
+{
+    PORTB |= (1 << trigger_pin);
+    _delay_us(10);
+    PORTB &= ~(1 << trigger_pin);
+
+    uint16_t timeout = US_NO_ECHO_TIMEOUT;
+    while (!(PIND & (1 << echo_pin))) {
+        if (--timeout == 0U) {
+            return US_ECHO_TIMEOUT_CM;
+        }
+    }
+
+    uint16_t start_ticks = TCNT1;
+    uint16_t elapsed_ticks = 0U;
+    while (PIND & (1 << echo_pin)) {
+        uint16_t current_ticks = TCNT1;
+        if (current_ticks >= start_ticks) {
+            elapsed_ticks = current_ticks - start_ticks;
+        } else {
+            elapsed_ticks = (ICR1 - start_ticks) + current_ticks + 1U;
+        }
+
+        if (elapsed_ticks >= US_MAX_ECHO_TICKS) {
+            return US_ECHO_TIMEOUT_CM;
+        }
+    }
+
+    return elapsed_ticks / 116U;
+}
+
 
 
 void sensorsUS_init()
@@ -69,56 +104,15 @@ void sensorsUS_init()
 	DDRD &= ~(1 << ECHO2_PIN);
     
     PORTB &= ~((1 << TRIG_PIN) | (1 << TRIG2_PIN));
-    
-    TCCR1A = 0x00;
-    TCCR1B = (1 << CS11); 
 
 }
 
 uint16_t sensorsUS_read()
 {
-    PORTB |= (1 << TRIG_PIN);
-    _delay_us(10);
-    PORTB &= ~(1 << TRIG_PIN);
-
-    uint16_t timeout = 10000;
-    while(!(PIND & (1 << ECHO_PIN)))
-    {
-        if(--timeout == 0) return 122;
-
-    }
-
-
-    TCNT1 = 0;
-
-    while(PIND & (1 << ECHO_PIN))
-    {
-        if(TCNT1 >= 60000) break;
-    }
-    uint16_t ticks = TCNT1;
-    uint16_t distance = ticks/116;
-    return distance;
+    return sensorsUS_read_from_pins(TRIG_PIN, ECHO_PIN);
 }
 
 uint16_t sensorsUS2_read(void)
 {
-    PORTB |= (1 << TRIG2_PIN);
-    _delay_us(10);
-    PORTB &= ~(1 << TRIG2_PIN);
-
-    uint16_t timeout = 10000;
-    while (!(PIND & (1 << ECHO2_PIN)))
-    {
-        if (--timeout == 0) return 122;
-    }
-
-    TCNT1 = 0;
-
-    while (PIND & (1 << ECHO2_PIN))
-    {
-        if (TCNT1 >= 60000) break;
-    }
-
-    uint16_t ticks = TCNT1;
-    return ticks / 116;
+    return sensorsUS_read_from_pins(TRIG2_PIN, ECHO2_PIN);
 }

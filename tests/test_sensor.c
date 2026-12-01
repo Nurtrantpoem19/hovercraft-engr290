@@ -4,6 +4,7 @@
 #include "../include/uart.h"
 #include "../include/adc.h"
 #include "../include/sensors.h"
+#include "../include/servo.h"
 
 int main(void) {
     // Initialize hardware peripherals
@@ -11,6 +12,7 @@ int main(void) {
 
     uart_transmit_string("System Initialized. Reading IR Sensor...\r\n");
     adc_init();
+    servo_init();
     sensorsUS_init();
 
 

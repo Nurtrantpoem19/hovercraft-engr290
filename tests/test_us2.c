@@ -2,10 +2,12 @@
 
 #include <util/delay.h>
 #include "sensors.h"
+#include "servo.h"
 #include "uart.h"
 
 int main(void) {
     uart_init(F_CPU, 9600);
+    servo_init();
     sensorsUS_init();
     uart_transmit_string("Ultrasonic sensor 1 and 2 test\r\n");
 
