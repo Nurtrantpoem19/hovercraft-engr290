@@ -55,7 +55,7 @@ uint8_t gyro_controller_init(void) {
     return 0;
 }
 
-uint8_t gyro_controller_update(float elapsed_seconds) {
+uint8_t gyro_controller_update_heading(float elapsed_seconds) {
     if (imu_read() != 0U) {
         uart_transmit_string("IMU read failed\r\n");
         return 1;
@@ -65,6 +65,13 @@ uint8_t gyro_controller_update(float elapsed_seconds) {
     convert_gyro_raw();
     rotation_update(elapsed_seconds);
     rotation.yaw = normalize_yaw(rotation.yaw);
+    return 0U;
+}
+
+uint8_t gyro_controller_update(float elapsed_seconds) {
+    if (gyro_controller_update_heading(elapsed_seconds) != 0U) {
+        return 1U;
+    }
 
     int16_t servo_angle = (int16_t)(90.0f + rotation.yaw);
     if (servo_angle < 0) {
