@@ -19,6 +19,35 @@ static vector3_int16_t gyro_raw;
 
 static vector3_int16_t accel_offset;
 static vector3_int16_t gyro_offset;
+static vector3_t previous_accel;
+static uint8_t impact_reference_valid;
+
+void imu_impact_reset(void) {
+    impact_reference_valid = 0U;
+}
+
+uint8_t imu_impact_detected(float threshold_g) {
+    if (threshold_g <= 0.0f) {
+        return 0U;
+    }
+
+    if (impact_reference_valid == 0U) {
+        previous_accel = accel;
+        impact_reference_valid = 1U;
+        return 0U;
+    }
+
+    float delta_x = accel.x - previous_accel.x;
+    float delta_y = accel.y - previous_accel.y;
+    float delta_z = accel.z - previous_accel.z;
+    float threshold_squared = threshold_g * threshold_g;
+    uint8_t impact_detected = (uint8_t)(
+        delta_x * delta_x + delta_y * delta_y + delta_z * delta_z >= threshold_squared
+    );
+
+    previous_accel = accel;
+    return impact_detected;
+}
 
 // 0 = +/-250, 1 = +/-500, 2 = +/-1000, 3 = +/-2000
 uint8_t gyro_set_FS(uint8_t fs_sel) {
@@ -96,6 +125,8 @@ void imu_calibrate(void) {
 }
 
 uint8_t imu_init() {
+    imu_impact_reset();
+
     // Ensure WHO_AM_I is correct
     TWI_status = Read_Reg(MPU_ADDR, WHO_AM_I);
     if (TWI_status) return 1; // TWI error
@@ -154,10 +185,10 @@ void convert_gyro_raw() {
 
 //---------------------------------------------------------------
 // Rotation calculations
-void rotation_update() {
-    float gyro_yaw = gyro.z * DT;
-    float gyro_pitch = gyro.y * DT;
-    float gyro_roll = gyro.x * DT;
+void rotation_update(float elapsed_seconds) {
+    float gyro_yaw = gyro.z * elapsed_seconds;
+    float gyro_pitch = gyro.y * elapsed_seconds;
+    float gyro_roll = gyro.x * elapsed_seconds;
     float accel_pitch = atan2f(-accel.x, accel.z) * RAD_TO_DEG;
     float accel_roll = atan2f(accel.y, accel.z) * RAD_TO_DEG;
 
