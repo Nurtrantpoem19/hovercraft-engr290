@@ -58,12 +58,25 @@ typedef struct { // yaw pitch roll
     float pitch;
     float roll;
 } rotation_t;
+
+typedef enum {
+    BODY_DIRECTION_NORTH,
+    BODY_DIRECTION_NORTHEAST,
+    BODY_DIRECTION_EAST,
+    BODY_DIRECTION_SOUTHEAST,
+    BODY_DIRECTION_SOUTH,
+    BODY_DIRECTION_SOUTHWEST,
+    BODY_DIRECTION_WEST,
+    BODY_DIRECTION_NORTHWEST
+} body_direction_t;
 //---------------------------------------------------------------
 // Global variables
 extern vector3_t accel;
 extern vector3_t gyro;
 extern vector3_t position;
 extern rotation_t rotation;
+// Assumes yaw 0 is north and positive yaw rotates clockwise.
+extern body_direction_t body_direction;
 //---------------------------------------------------------------
 // Prototypes
 uint8_t imu_init(void);
@@ -74,6 +87,7 @@ void convert_accel_raw(void);
 void convert_gyro_raw(void);
 void imu_calibrate(void);
 void rotation_update(float elapsed_seconds);
+void imu_update_body_direction(void);
 // Call after imu_read() and convert_accel_raw(); threshold is acceleration change in g.
 uint8_t imu_impact_detected(float threshold_g);
 void imu_impact_reset(void);

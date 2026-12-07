@@ -12,6 +12,7 @@ vector3_t accel;
 vector3_t gyro;
 vector3_t position;
 rotation_t rotation; // yaw pitch roll
+body_direction_t body_direction = BODY_DIRECTION_NORTH;
 //---------------------------------------------------------------
 // Static variables
 static vector3_int16_t accel_raw;
@@ -21,6 +22,9 @@ static vector3_int16_t accel_offset;
 static vector3_int16_t gyro_offset;
 static vector3_t previous_accel;
 static uint8_t impact_reference_valid;
+
+#define BODY_DIRECTION_IMU_HALF_TURN_DEGREES 105.0f
+#define BODY_DIRECTION_COMPASS_HALF_TURN_DEGREES 180.0f
 
 void imu_impact_reset(void) {
     impact_reference_valid = 0U;
@@ -146,6 +150,7 @@ uint8_t imu_init() {
     rotation.yaw   = 0.0f;
     rotation.pitch = 0.0f;
     rotation.roll  = 0.0f;
+    imu_update_body_direction();
 
     return 0;
 }
@@ -185,6 +190,36 @@ void convert_gyro_raw() {
 
 //---------------------------------------------------------------
 // Rotation calculations
+void imu_update_body_direction(void) {
+    float heading = -rotation.yaw *
+        (BODY_DIRECTION_COMPASS_HALF_TURN_DEGREES /
+         BODY_DIRECTION_IMU_HALF_TURN_DEGREES);
+    while (heading < 0.0f) {
+        heading += 360.0f;
+    }
+    while (heading >= 360.0f) {
+        heading -= 360.0f;
+    }
+
+    if (heading < 22.5f || heading >= 337.5f) {
+        body_direction = BODY_DIRECTION_NORTH;
+    } else if (heading < 67.5f) {
+        body_direction = BODY_DIRECTION_NORTHEAST;
+    } else if (heading < 112.5f) {
+        body_direction = BODY_DIRECTION_EAST;
+    } else if (heading < 157.5f) {
+        body_direction = BODY_DIRECTION_SOUTHEAST;
+    } else if (heading < 202.5f) {
+        body_direction = BODY_DIRECTION_SOUTH;
+    } else if (heading < 247.5f) {
+        body_direction = BODY_DIRECTION_SOUTHWEST;
+    } else if (heading < 292.5f) {
+        body_direction = BODY_DIRECTION_WEST;
+    } else {
+        body_direction = BODY_DIRECTION_NORTHWEST;
+    }
+}
+
 void rotation_update(float elapsed_seconds) {
     float gyro_yaw = gyro.z * elapsed_seconds;
     float gyro_pitch = gyro.y * elapsed_seconds;
@@ -196,4 +231,5 @@ void rotation_update(float elapsed_seconds) {
     rotation.yaw += gyro_yaw;
     rotation.pitch = 0.98f * (rotation.pitch + gyro_pitch) + 0.02f * accel_pitch;
     rotation.roll = 0.98f * (rotation.roll + gyro_roll) + 0.02f * accel_roll;
+    imu_update_body_direction();
 }
