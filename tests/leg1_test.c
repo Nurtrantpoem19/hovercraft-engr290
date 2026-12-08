@@ -23,7 +23,10 @@ int main(void)
 
     while(1)
     {
-        steering_update();
+        if(steering_update() == 0)
+        {
+            break;
+        }
 
         _delay_ms(10);
     }
