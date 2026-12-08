@@ -113,6 +113,45 @@ add_executable(test_steering_simple.elf
     src/sensors.c
     src/uart.c
 )
+add_executable(test_steering_simple_sweep.elf
+    tests/test_steering_simple_sweep.c
+    src/steering_simple.c
+    src/fan_lift.c
+    src/fan_thrust.c
+    src/gyro_controller.c
+    src/imu.c
+    src/TWI_290.c
+    src/servo.c
+    src/adc.c
+    src/sensors.c
+    src/uart.c
+)
+add_executable(test_corner2_to_leg3.elf
+    tests/test_corner2_to_leg3.c
+    src/steering_simple.c
+    src/fan_lift.c
+    src/fan_thrust.c
+    src/gyro_controller.c
+    src/imu.c
+    src/TWI_290.c
+    src/servo.c
+    src/adc.c
+    src/sensors.c
+    src/uart.c
+)
+add_executable(test_leg4_no_echo.elf
+    tests/test_leg4_no_echo.c
+    src/steering_simple.c
+    src/fan_lift.c
+    src/fan_thrust.c
+    src/gyro_controller.c
+    src/imu.c
+    src/TWI_290.c
+    src/servo.c
+    src/adc.c
+    src/sensors.c
+    src/uart.c
+)
 add_executable(test_steering_sweep.elf
     tests/test_steering_sweep.c
     src/steering.c
@@ -201,6 +240,18 @@ target_include_directories(leg1_test.elf PRIVATE
 )
 
 target_include_directories(test_steering_simple.elf PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+
+target_include_directories(test_steering_simple_sweep.elf PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+
+target_include_directories(test_corner2_to_leg3.elf PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+
+target_include_directories(test_leg4_no_echo.elf PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
 )
 
@@ -314,6 +365,47 @@ target_compile_options(test_steering_simple.elf PRIVATE
     -ffunction-sections
     -fdata-sections
 )
+target_compile_definitions(test_steering_simple.elf PRIVATE
+    STEERING_SIMPLE_STATE_UART=1
+)
+target_compile_options(test_steering_simple_sweep.elf PRIVATE
+    -mmcu=${MCU}
+    -DF_CPU=${F_CPU}
+    -Os
+    -Wall
+    -Wextra
+    -ffunction-sections
+    -fdata-sections
+)
+target_compile_definitions(test_steering_simple_sweep.elf PRIVATE
+    STEERING_SIMPLE_STATE_UART=1
+)
+target_compile_options(test_corner2_to_leg3.elf PRIVATE
+    -mmcu=${MCU}
+    -DF_CPU=${F_CPU}
+    -Os
+    -Wall
+    -Wextra
+    -ffunction-sections
+    -fdata-sections
+)
+target_compile_definitions(test_corner2_to_leg3.elf PRIVATE
+    STEERING_SIMPLE_STATE_UART=1
+    STEERING_SIMPLE_TEST_START_AT_LEG_2=1
+)
+target_compile_options(test_leg4_no_echo.elf PRIVATE
+    -mmcu=${MCU}
+    -DF_CPU=${F_CPU}
+    -Os
+    -Wall
+    -Wextra
+    -ffunction-sections
+    -fdata-sections
+)
+target_compile_definitions(test_leg4_no_echo.elf PRIVATE
+    STEERING_SIMPLE_STATE_UART=1
+    STEERING_SIMPLE_TEST_START_AT_LEG_4=1
+)
 target_compile_options(test_steering_sweep.elf PRIVATE
     -mmcu=${MCU}
     -DF_CPU=${F_CPU}
@@ -394,6 +486,9 @@ foreach(test_target
     test_leg1.elf
     leg1_test.elf
     test_steering_simple.elf
+    test_steering_simple_sweep.elf
+    test_corner2_to_leg3.elf
+    test_leg4_no_echo.elf
     test_steering_sweep.elf
     test_sweep_and_leg2.elf
     test_lift.elf
@@ -419,6 +514,9 @@ target_link_libraries(test_leg1_steering.elf PRIVATE m)
 target_link_libraries(test_leg1.elf PRIVATE m)
 target_link_libraries(leg1_test.elf PRIVATE m)
 target_link_libraries(test_steering_simple.elf PRIVATE m)
+target_link_libraries(test_steering_simple_sweep.elf PRIVATE m)
+target_link_libraries(test_corner2_to_leg3.elf PRIVATE m)
+target_link_libraries(test_leg4_no_echo.elf PRIVATE m)
 target_link_libraries(test_steering_sweep.elf PRIVATE m)
 target_link_libraries(test_sweep_and_leg2.elf PRIVATE m)
 
